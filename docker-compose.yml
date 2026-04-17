@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Base de données initialisation
+  # Ce service s'assure que database.db est créé avant de lancer l'api ou l'app
+  db_init:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    command: python init_db.py
+    volumes:
+      - ./database.db:/app/database.db
+
+  api:
+    build: 
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./database.db:/app/database.db
+    depends_on:
+      db_init:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    volumes:
+      - ./database.db:/app/database.db
+    depends_on:
+      db_init:
+        condition: service_completed_successfully
